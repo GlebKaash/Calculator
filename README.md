@@ -18,3 +18,28 @@
 
 При некорректном вводе калькулятор выведет сообщение об ошибке и повторит текущий этап ввода.
 Команду `Q` можно ввести на любом этапе.
+
+
+## Сборка и тестирование (Java 21 + Maven)
+
+```bash
+mvn --settings .mvn/settings.xml clean verify
+java -jar target/calculator-1.0.0.jar
+```
+
+Команда `verify` запускает тесты JUnit и собирает исполняемый JAR.
+Файл `.mvn/settings.xml` указывает на зеркало Maven Central, чтобы избежать сбоев основного репозитория.
+Для неинтерактивной проверки (Bash):
+
+```bash
+printf '12.5\n*\n4\nQ\n' | java -jar target/calculator-1.0.0.jar
+```
+
+Ожидаемый результат: `50.0`. Завершайте ввод командой `Q`.
+
+## GitHub Actions
+
+Workflow `.github/workflows/ci-cd.yml` запускается при push и pull request, 
+настраивает Java 21, восстанавливает Maven-кэш по `pom.xml` и `.mvn/settings.xml`, собирает и тестирует
+приложение, проверяет запуск JAR и публикует его как артефакт `calculator-jar`.
+Скачать его можно на странице успешного запуска в Actions → Artifacts.
