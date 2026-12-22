@@ -1,0 +1,63 @@
+name: Calculator Docker
+
+on:
+  push:
+    branches:
+      - docker-homework
+
+env:
+  IMAGE: ghcr.io/glebkaash/calculator-homework
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Build Docker image
+        run: docker build -t "$IMAGE:$GITHUB_SHA" -t "$IMAGE:homework-2" .
+
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Publish image
+        run: |
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:homework-2"
+
+  verify:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      packages: read
+    steps:
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Pull and run published image
+        shell: bash
+        run: |
+          docker pull "$IMAGE:$GITHUB_SHA"
+          docker image inspect --format='{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA"
+          printf '12.5\n*\n4\nQ\n' | docker run --rm -i "$IMAGE:$GITHUB_SHA" | tee smoke.log
+          grep -Fx '50.0' smoke.log
+
+      - name: Save verified image for download
+        run: docker save "$IMAGE:$GITHUB_SHA" | gzip > calculator-image.tar.gz
+
+      - name: Upload downloadable image
+        uses: actions/upload-artifact@v6
+        with:
+          name: calculator-image
+          path: calculator-image.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
