@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Build Docker image
-        run: docker build -t "$IMAGE:$GITHUB_SHA" -t "$IMAGE:homework-2" .
+        run: docker build --provenance=false -t "$IMAGE:$GITHUB_SHA" -t "$IMAGE:homework-2" .
 
       - name: Log in to GHCR
         env:
