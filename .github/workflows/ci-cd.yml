@@ -1,0 +1,41 @@
+name: Calculator CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java and Maven cache
+        id: java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: pom.xml
+
+      - name: Build and test
+        run: mvn --batch-mode --no-transfer-progress clean verify
+
+      - name: Check executable JAR
+        shell: bash
+        run: |
+          printf '12.5\n*\n4\nQ\n' | java -jar target/calculator-1.0.0.jar | tee smoke.log
+          grep -Fx '50.0' smoke.log
+
+      - name: Upload JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: calculator-jar
+          path: target/calculator-1.0.0.jar
+          if-no-files-found: error
+          retention-days: 30
